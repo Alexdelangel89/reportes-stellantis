@@ -154,7 +154,7 @@ function match(x,skip){return (!F.r||x.r===F.r||skip==='r')&&(!F.a||x.a===F.a||s
 function fillFilters(){
   const base=rows.concat(goals.map(g=>({...g,ch:'Meta'})));
   opts($('f_r'),uniq(base.filter(x=>match(x,'r')).map(x=>x.r)),F.r,'Todas');
-  opts($('f_a'),uniq(base.filter(x=>match(x,'a')).map(x=>x.a)),F.a,'Todas');
+  opts($('f_a'),uniq(base.filter(x=>match(x,'a')).map(x=>x.a)),F.a,$('lab_a').textContent==='Vehículo'?'Todos':'Todas');
   opts($('f_dep'),DEPS.filter(v=>base.some(x=>x.dep===v&&match(x,'dep'))),F.dep,'Todos');
   opts($('f_m'),uniq(base.filter(x=>match(x,'m')).map(x=>x.m)),F.m,'Todos');
   opts($('f_ch'),uniq(rows.filter(x=>match(x,'ch')).map(x=>x.ch)),F.ch,'Meta y Google');
