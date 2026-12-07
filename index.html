@@ -28,7 +28,7 @@ h2{font-size:22px;line-height:1.2;margin:0 0 4px;font-weight:700}p.sub{margin:0 
 <body>
 
 <style>
-.top{background:var(--brandbg);color:#fff}
+.top{background:var(--topbg,var(--brandbg));color:var(--topfg,#fff)}
 .top .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between}
 .top h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:6px 0 0;text-wrap:balance;font-weight:700}
 .top .who{font-size:15px;opacity:.75;margin:0}
@@ -85,21 +85,22 @@ table{width:100%;border-collapse:collapse;font-size:15px}
 th{font-weight:600;color:var(--mute);font-size:13px;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
 th.r,td.r{text-align:right}
-tr.grp td{background:var(--brandbg);color:#fff;font-weight:700;font-size:16.5px;padding-block:13px;border-bottom:0}
-tr.grp td:first-child{border-inline-start:6px solid var(--acc);font-size:18px;letter-spacing:.01em;text-transform:uppercase}
+tr.grp td{background:var(--grp,var(--brandbg));color:#fff;font-weight:700;font-size:16.5px;padding-block:13px;border-bottom:0}
+tr.grp td:first-child{border-inline-start:6px solid var(--accd,var(--acc));font-size:18px;letter-spacing:.01em;text-transform:uppercase}
 tr.grp .good{color:#5ee08f}tr.grp .bad{color:#ffb35c}tr.grp .bar{background:rgba(255,255,255,.25)}tr.grp .bar i{background:#fff}
 tbody tr.grp:not(:first-child) td{border-top:18px solid var(--bg,#fff)}
 tbody tr:not(.grp) td:first-child{padding-inline-start:22px}
-@media(max-width:600px){tr.grp{border-radius:10px 10px 0 0;background:var(--brandbg);margin-top:16px;padding-inline:10px}tbody tr.grp:first-child{margin-top:0}tbody tr.grp:not(:first-child) td{border-top:0}tr.grp td::before{color:rgba(255,255,255,.7)}tr.grp td:first-child{border:0;padding-inline-start:0;font-size:19px}tr.grp td:first-child::before{display:none}tbody tr:not(.grp){border-inline-start:4px solid var(--acc);padding-inline-start:10px}tbody tr:not(.grp) td:first-child{padding-inline-start:8em;font-weight:700}}
+@media(max-width:600px){tr.grp{border-radius:10px 10px 0 0;background:var(--grp,var(--brandbg));margin-top:16px;padding-inline:10px}tbody tr.grp:first-child{margin-top:0}tbody tr.grp:not(:first-child) td{border-top:0}tr.grp td::before{color:rgba(255,255,255,.7)}tr.grp td:first-child{border:0;padding-inline-start:0;font-size:19px}tr.grp td:first-child::before{display:none}tbody tr:not(.grp){border-inline-start:4px solid var(--accd,var(--acc));padding-inline-start:10px}tbody tr:not(.grp) td:first-child{padding-inline-start:8em;font-weight:700}}
 .bar{position:relative;height:8px;background:var(--soft);border-radius:4px;min-width:90px;margin-top:4px}
 .bar i{position:absolute;inset:0 auto 0 0;background:var(--brand);border-radius:4px;max-width:100%}
-.bar em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--acc)}
+.bar em{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;background:var(--acc);box-shadow:0 0 0 1.5px var(--bg)}
+tr.grp .bar em{background:var(--accd,var(--acc));box-shadow:none}
 .good{color:var(--ok)}.bad{color:var(--warn)}
 .pace{background:var(--brandbg);color:#fff;border-radius:14px;padding:20px 22px;margin-bottom:20px}
 .pace h3{margin:0 0 12px;font-size:18px;font-weight:600;opacity:.85}
 .pcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px}
 .pc span{font-size:14px;opacity:.75}.pc b{display:block;font-size:clamp(32px,4.4vw,48px);line-height:1.05;font-weight:700}
-.pc p{margin:4px 0 0;font-size:15px;opacity:.9}.pace .good{color:#5ee08f}.pace .bad{color:#ffb35c}
+.pc b{color:var(--pacenum,inherit)}.pc p{margin:4px 0 0;font-size:15px;opacity:.9}.pace .good{color:#5ee08f}.pace .bad{color:#ffb35c}
 .empty{color:var(--mute);padding:18px 0}
 </style>
 <section class="band" style="padding-top:0"><div class="wrap">
@@ -141,7 +142,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fmtD=s=>{const [y,m,d]=s.split('-').map(Number);return d+' '+MES[m-1].slice(0,3)};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
-const BRANDS={kia:{name:'Kia Cleber',brand:'#05141f',bg:'#05141f',acc:'#ea0029'},hyundai:{name:'Hyundai Cleber',brand:'#002c5f',bg:'#002c5f',acc:'#00aad2'},renault:{name:'Renault Chihuahua',bg:'#111111',acc:'#e0b400',ink:'light-dark(#111111,#f2f2f2)'},stellantis:{name:'Stellantis Chihuahua',bg:'#1c2c6b',acc:'#e4002b',ink:'light-dark(#1c2c6b,#a9b8f0)'}};
+const BRANDS={kia:{name:'Kia Cleber',brand:'#05141f',bg:'#05141f',acc:'#ea0029'},hyundai:{name:'Hyundai Cleber',brand:'#002c5f',bg:'#002c5f',acc:'#00aad2'},renault:{name:'Renault Chihuahua',bg:'#000000',acc:'light-dark(#000000,#ffffff)',ink:'#efdf00',vars:{'--topbg':'#efdf00','--topfg':'#000000','--accd':'#efdf00','--pacenum':'#efdf00'}},stellantis:{name:'Stellantis Chihuahua',bg:'#243782',acc:'light-dark(#75787b,#c0c3c6)',ink:'light-dark(#243782,#9aabe8)',vars:{'--grp':'#001e50','--accd':'#9aabe8'}}};
 let NL=['Alcance'],DEPS=['Nuevos','Seminuevos','Tomas','Alcance'];const lead=x=>!NL.includes(x.dep);
 let D=null,rows=[],goals=[];
 const F={r:'',a:'',dep:'',m:'',ch:''};
@@ -193,8 +194,8 @@ function draw(){
   data.forEach((x,i)=>{const bh=h*x.ld/mL;g+=`<rect x="${pl+i*bw+gap/2}" y="${pt+h-bh}" width="${Math.max(1,bw-gap)}" height="${bh}" fill="var(--brand)" rx="2"><title>${fmtD(x.d)}: ${x.ld} leads, ${mx(x.sp)}</title></rect>`;
     const step=Math.ceil(data.length/(sm?5:12));if(i%step===0)g+=`<text x="${pl+i*bw+bw/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${fmtD(x.d)}</text>`});
   const pts=data.map((x,i)=>`${pl+i*bw+bw/2},${pt+h-h*x.sp/mS}`).join(' ');
-  g+=data.length>1?`<polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`:'';
-  g+=data.map((x,i)=>`<circle cx="${pl+i*bw+bw/2}" cy="${pt+h-h*x.sp/mS}" r="3.5" fill="var(--acc)"/>`).join('');
+  g+=data.length>1?`<polyline points="${pts}" fill="none" stroke="var(--bg)" stroke-width="6" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>`:'';
+  g+=data.map((x,i)=>`<circle cx="${pl+i*bw+bw/2}" cy="${pt+h-h*x.sp/mS}" r="4" fill="var(--acc)" stroke="var(--bg)" stroke-width="1.5"/>`).join('');
   s.innerHTML=g;
 }
 
@@ -207,7 +208,7 @@ function renderGoals(to){
   const G=GL.filter(g=>match({...g,ch:'Meta'}));
   if(!G.length||F.ch==='Google'){$('goals').innerHTML='<p class="empty">No hay metas para este filtro.</p>';return}
   const M=rows.filter(x=>x.d>=gm+'-01'&&x.d<=to&&x.ch==='Meta');
-  const byA=uniq(G.map(g=>g.a));
+  const di=a=>Math.min(...G.filter(g=>g.a===a).map(g=>{const i=DEPS.indexOf(g.dep);return i<0?99:i})),byA=uniq(G.map(g=>g.a)).sort((x,y)=>di(x)-di(y)||x.localeCompare(y,'es'));
   const keys=new Set(G.map(g=>g.a+'|'+g.dep+'|'+g.m)),MM=M.filter(r=>keys.has(r.a+'|'+r.dep+'|'+r.m));
   const TL=sum(G,'leads'),TI=sum(G,'inv'),AL=sum(MM,'ld'),AI=sum(MM,'sp'),EL=TL*pace,EI=TI*pace,GLd=G.filter(g=>g.leads),kL=new Set(GLd.map(g=>g.a+'|'+g.dep+'|'+g.m)),cm=TL?sum(GLd,'inv')/TL:0,ca=AL?sum(MM.filter(r=>kL.has(r.a+'|'+r.dep+'|'+r.m)),'sp')/AL:0;
   const card=(t,exp,act,fmt,good,note)=>`<div class="pc"><span>${t}</span><b class="num">${fmt(exp)}</b><p>Llevamos <strong class="num ${good?'good':'bad'}">${act===null?'—':fmt(act)}</strong> ${note}</p></div>`;
@@ -260,7 +261,7 @@ const ro=new ResizeObserver(draw);ro.observe($('chart'));
 fetch('data.json').then(r=>r.json()).then(d=>{
   D=d;rows=d.rows;D.GM=Array.isArray(d.goals)?{[d.goals_month]:d.goals}:(d.goals||{});goals=Object.values(D.GM).flat();const B=BRANDS[d.brand]||BRANDS.kia,C=d.cfg||{};D.cfg=C;if(C.nonlead)NL=C.nonlead;if(C.deps)DEPS=C.deps;
   const st=document.documentElement.style;st.setProperty('--brandbg',B.bg);st.setProperty('--acc',B.acc);
-  if(d.brand==='hyundai')st.setProperty('--brand','light-dark(#002c5f,#7fb2e5)');if(B.ink)st.setProperty('--brand',B.ink);
+  if(d.brand==='hyundai')st.setProperty('--brand','light-dark(#002c5f,#7fb2e5)');if(B.ink)st.setProperty('--brand',B.ink);for(const k in B.vars||{})st.setProperty(k,B.vars[k]);
   const L=C.labels||{};if(L.r)$('lab_r').textContent=L.r;if(L.a)$('lab_a').textContent=L.a;if(L.agency)$('agTitle').textContent=L.agency;if(L.agencySub)$('agSub').textContent=L.agencySub;if(L.reach)$('rcTitle').textContent=L.reach;if(L.reachSub)$('rcSub').textContent=L.reachSub;
   if(!rows.some(x=>x.ch==='Google')){$('gSec').hidden=true;$('lab_ch').style.display='none'}
   document.title='Reporte '+B.name;$('who').textContent=B.name+' · Reporte de pauta digital';
