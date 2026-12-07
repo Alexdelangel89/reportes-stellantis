@@ -27,11 +27,23 @@ def load_entities(p):
     if isinstance(d, list): return None
     return json.loads(d['ad_entities'])
 
+RES = collections.defaultdict(float); RIND = {}
+IND = {'actions:onsite_conversion.messaging_conversation_started_7d': 'conversaciones', 'reach': 'personas alcanzadas',
+       'actions:link_click': 'clics', 'actions:leadgen.other': 'leads'}
+def add_result(d, cid, r):
+    if not isinstance(r, dict): return
+    vals = r.get('values') or []
+    v = sum(num(x.get('value')) for x in vals) if vals else 0
+    RES[(d, cid)] += v
+    if r.get('indicator'): RIND[cid] = IND.get(r['indicator'], 'resultados')
+
 def campaign_days(brand):
     """Suma anuncios (o campañas) por campaña y día."""
     agg = collections.defaultdict(lambda: [0.0, 0, 0, 0]); names = {}
     for pre in ACCOUNTS[brand]:
         for p in sorted(glob.glob(os.path.join(RAW, pre + '*.json'))):
+            if p.endswith('_results.json'):
+                continue
             if p.endswith('_campaigns.json'):
                 for d, cid, n, sp, ld, im, cl in json.load(open(p)):
                     names[cid] = n; a = agg[(d, cid)]; a[0] += sp; a[1] += ld; a[2] += im; a[3] += cl
@@ -39,6 +51,7 @@ def campaign_days(brand):
             ents = load_entities(p) or []
             for e in ents:
                 cid = e.get('campaign_id') or e['id']; names[cid] = e.get('campaign_name') or e['name']
+                if 'results' in e: add_result(e['date_start'], cid, e['results'])
                 a = agg[(e['date_start'], cid)]
                 a[0] += num(e['amount_spent']); a[1] += int(num(e.get('lead'))); a[2] += int(num(e.get('impressions'))); a[3] += int(num(e.get('clicks')))
     return agg, names
@@ -112,7 +125,13 @@ def guess(name, brand):
     return r, a, dep, (model + ' ' + r).strip() if r else model
 
 def build(brand, goals_by_month):
+    RES.clear(); RIND.clear()
     agg, names = campaign_days(brand)
+    for pre in ACCOUNTS[brand]:
+        for p in glob.glob(os.path.join(RAW, pre + '*_results.json')):
+            if RES and any(k[1] in {c for _, c, *_ in json.load(open(p))} for k in RES): continue
+            for d, cid, ind, v in json.load(open(p)):
+                RES[(d, cid)] += v; RIND[cid] = IND.get(ind, 'resultados')
     gmap = {}; goals = {}
     for mon, lines in goals_by_month.items():
         gl = []
@@ -134,8 +153,15 @@ def build(brand, goals_by_month):
         if sp <= 0 and im <= 0: continue
         g = gmap.get((d[:7], cid))
         if g: r, a, dep, m = g['r'], g['a'], g['dep'], g['m']
-        else: r, a, dep, m = guess(names[cid], brand)
-        rows.append(dict(d=d, ch='Meta', r=r or 'Todas', a=a, dep=dep, m=m, c=names[cid], sp=round(sp, 2), ld=ld, im=im, cl=cl))
+        else:
+            r, a, dep, m = guess(names[cid], brand)
+            pv = [x for x in goals.get(d[:7], []) if x['dep'] == 'Postventa' and x['m'] != 'Eventos']
+            if dep == 'Postventa' and len(pv) == 1:  # una sola línea de servicio en el control: ahí cuenta
+                r, a, dep, m = pv[0]['r'], pv[0]['a'], pv[0]['dep'], pv[0]['m']
+        row = dict(d=d, ch='Meta', r=r or 'Todas', a=a, dep=dep, m=m, c=names[cid], sp=round(sp, 2), ld=ld, im=im, cl=cl)
+        if dep == 'Postventa' and RIND.get(cid):
+            row['rs'] = int(round(RES.get((d, cid), 0))); row['ri'] = RIND[cid]
+        rows.append(row)
     return rows, goals, names, gmap
 
 def merge(old, new):
@@ -145,12 +171,12 @@ def merge(old, new):
 CFG = {
     'stellantis': dict(name='Stellantis Chihuahua', labels=dict(r='Ciudad', a='Marca', agency='Resultados por marca',
                        agencySub='Nuevos y seminuevos en el periodo elegido.', reach='Campañas de postventa',
-                       reachSub='WhatsApp de servicio, alcance y eventos.'),
-                       deps=['Nuevos', 'Seminuevos', 'Postventa'], nonlead=['Postventa', 'Alcance'], goalLabelModel=True),
+                       reachSub='Campañas de servicio: conversaciones de WhatsApp, alcance y clics.'),
+                       deps=['Nuevos', 'Seminuevos', 'Postventa'], nonlead=['Postventa', 'Alcance'], goalLabelModel=True, activeOnly=True),
     'renault': dict(name='Renault Chihuahua', labels=dict(r='Ciudad', a='Vehículo', agency='Resultados por vehículo',
-                    agencySub='Autos nuevos, seminuevos y flotillas en el periodo elegido.', reach='Campañas de postventa',
+                    agencySub='Autos nuevos y seminuevos en el periodo elegido.', reach='Campañas de postventa',
                     reachSub='Servicio: alcance e interacción.'),
-                    deps=['Nuevos', 'Seminuevos', 'B2B', 'Postventa'], nonlead=['Postventa', 'Alcance'], goalLabelModel=True),
+                    deps=['Nuevos', 'Seminuevos', 'B2B', 'Postventa'], nonlead=['Postventa', 'Alcance'], goalLabelModel=True, activeOnly=True),
 }
 
 if __name__ == '__main__':

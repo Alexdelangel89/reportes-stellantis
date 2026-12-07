@@ -205,9 +205,9 @@ function renderGoals(to){
   const day=Number(to.slice(8)),pace=day/dim;
   $('goalTitle').textContent=`Avance contra la meta de ${MES[m-1]}`;
   $('goalSub').textContent=`Del 1 al ${day} de ${MES[m-1]}. Para ir en ritmo, cada línea debe llevar ${pct(pace)} de su objetivo; la línea vertical en cada barra marca ese punto.`;
-  const G=GL.filter(g=>match({...g,ch:'Meta'}));
-  if(!G.length||F.ch==='Google'){$('goals').innerHTML='<p class="empty">No hay metas para este filtro.</p>';return}
   const M=rows.filter(x=>x.d>=gm+'-01'&&x.d<=to&&x.ch==='Meta');
+  const G=GL.filter(g=>match({...g,ch:'Meta'})&&(D.cfg?.activeOnly?M.some(r=>r.a===g.a&&r.dep===g.dep&&r.m===g.m&&r.sp>0):true));
+  if(!G.length||F.ch==='Google'){$('goals').innerHTML='<p class="empty">No hay metas para este filtro.</p>';return}
   const di=a=>Math.min(...G.filter(g=>g.a===a).map(g=>{const i=DEPS.indexOf(g.dep);return i<0?99:i})),byA=uniq(G.map(g=>g.a)).sort((x,y)=>di(x)-di(y)||x.localeCompare(y,'es'));
   const keys=new Set(G.map(g=>g.a+'|'+g.dep+'|'+g.m)),MM=M.filter(r=>keys.has(r.a+'|'+r.dep+'|'+r.m));
   const TL=sum(G,'leads'),TI=sum(G,'inv'),AL=sum(MM,'ld'),AI=sum(MM,'sp'),EL=TL*pace,EI=TI*pace,GLd=G.filter(g=>g.leads),kL=new Set(GLd.map(g=>g.a+'|'+g.dep+'|'+g.m)),cm=TL?sum(GLd,'inv')/TL:0,ca=AL?sum(MM.filter(r=>kL.has(r.a+'|'+r.dep+'|'+r.m)),'sp')/AL:0;
@@ -217,14 +217,17 @@ function renderGoals(to){
   for(const a of byA){
     const ga=G.filter(g=>g.a===a);let T={ld:0,gl:0,sp:0,gi:0},body='';
     for(const g of ga){const x=M.filter(r=>r.a===a&&r.dep===g.dep&&r.m===g.m);const ld=sum(x,'ld'),sp=sum(x,'sp');T.ld+=ld;T.gl+=g.leads;T.sp+=sp;T.gi+=g.inv;
+      RT=g.leads?'':!x.length?'Sin campaña activa':resTxt(x);
       body+=row(g.dep==='Nuevos'||D.cfg?.goalLabelModel?g.m:g.dep,ld,g.leads,sp,g.inv,g.cpl,pace)}
-    h+=`<tr class="grp">${cells(a,T.ld,T.gl,T.sp,T.gi,T.gl?T.gi/T.gl:0,pace)}</tr>`+body;
+    RT='';h+=`<tr class="grp">${cells(a,T.ld,T.gl,T.sp,T.gi,T.gl?T.gi/T.gl:0,pace)}</tr>`+body;
   }
   $('goals').innerHTML=h+'</tbody></table></div>';
 }
+let RT='';
+function resTxt(x){const by={};for(const r of x)if(r.ri)by[r.ri]=(by[r.ri]||0)+(r.rs||0);const k=Object.keys(by);return k.length?k.map(i=>n0(by[i])+' '+i).join(' · '):'—'}
 function prog(p,pace,good){return `<span class="num ${good?'good':'bad'}">${pct(p)}</span><div class="bar"><i style="width:${Math.min(100,p*100)}%"></i><em style="left:${Math.min(100,pace*100)}%"></em></div>`}
 function cells(name,ld,gl,sp,gi,cplm,pace){const p=gl?ld/gl:0,pi=gi?sp/gi:0,cpl=ld?sp/ld:0;
-  return `<td>${esc(name)}</td><td class="r num">${gl?n0(gl):'—'}</td><td class="r num">${gl||ld?n0(ld):'—'}</td><td>${gl?prog(p,pace,p>=pace):'—'}</td><td class="r num">${cplm?mx(cplm):'—'}</td><td class="r num ${cpl&&cplm?(cpl<=cplm?'good':'bad'):''}">${ld?mx2(cpl):'—'}</td><td class="r num">${mx(gi)}</td><td class="r num">${mx(sp)}</td><td>${prog(pi,pace,pi<=pace*1.1)}</td>`}
+  return `<td>${esc(name)}</td><td class="r num">${gl?n0(gl):'—'}</td><td class="r ${RT?'':'num'}">${RT?esc(RT):gl||ld?n0(ld):'—'}</td><td>${gl?prog(p,pace,p>=pace):'—'}</td><td class="r num">${cplm?mx(cplm):'—'}</td><td class="r num ${cpl&&cplm?(cpl<=cplm?'good':'bad'):''}">${ld?mx2(cpl):'—'}</td><td class="r num">${mx(gi)}</td><td class="r num">${mx(sp)}</td><td>${prog(pi,pace,pi<=pace*1.1)}</td>`}
 function row(...a){return `<tr>${cells(...a)}</tr>`}
 
 function table(head,list){if(!list.length)return '<p class="empty">Sin datos para este filtro y periodo.</p>';
@@ -241,8 +244,8 @@ function renderReach(R){
   const A=R.filter(x=>!lead(x)),out=[];
   const keys=uniq(A.map(x=>x.m+'||'+x.a));
   for(const k of keys){const [m,a]=k.split('||'),x=A.filter(r=>r.m===m&&r.a===a),im=sum(x,'im'),cl=sum(x,'cl'),sp=sum(x,'sp');
-    out.push(`<tr><td>${esc(m)}${a===x[0].dep?'':' · '+esc(a)}</td><td class="r num">${mx(sp)}</td><td class="r num">${n0(im)}</td><td class="r num">${im?mx2(sp/im*1000):'—'}</td><td class="r num">${n0(cl)}</td></tr>`)}
-  $('reach').innerHTML=table(['Campaña','Inversión','Impresiones','Costo por mil','Clics'],out);
+    out.push(`<tr><td>${esc(m)}${a===x[0].dep?'':' · '+esc(a)}</td><td class="r">${resTxt(x)}</td><td class="r num">${mx(sp)}</td><td class="r num">${n0(im)}</td><td class="r num">${im?mx2(sp/im*1000):'—'}</td><td class="r num">${n0(cl)}</td></tr>`)}
+  $('reach').innerHTML=table(['Campaña','Resultado','Inversión','Impresiones','Costo por mil','Clics'],out);
 }
 function renderGoogle(R){
   const G=R.filter(x=>x.ch==='Google'),out=[];
