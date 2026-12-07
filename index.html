@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reporte de pauta Cleber</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sobrio, de mesa de gráficos de periódico; cifras primero.
+   IDEA: el tablero del piso de ventas — el resultado del mes contra la meta, a la vista.
+   PICTURE: barras diarias de leads con la línea de inversión, grandes, arriba.
+   COLOUR and TYPE: blanco + tinta de la marca (negro Kia / azul Hyundai), un acento para "meta"; Hanken Grotesk.
+   LAYOUT: filtros en una barra, KPIs, gráfica, avance contra meta, por agencia, alcance, Google. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111315);--ink:light-dark(#121417,#eef0f2);--mute:light-dark(#5d636b,#9aa1a9);--line:light-dark(#e3e5e8,#2a2e33);--soft:light-dark(#f4f5f6,#1a1d20);--brand:light-dark(#05141f,#e9eef2);--brandbg:light-dark(#05141f,#05141f);--acc:#ea0029;--ok:light-dark(#0b7a3b,#46c27a);--warn:light-dark(#b45309,#f0a54a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h2{font-size:22px;line-height:1.2;margin:0 0 4px;font-weight:700}p.sub{margin:0 0 16px;color:var(--mute);font-size:15px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{background:var(--brandbg);color:#fff}
+.top .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between}
+.top h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:6px 0 0;text-wrap:balance;font-weight:700}
+.top .who{font-size:15px;opacity:.75;margin:0}
+.top .upd{font-size:14px;opacity:.7;margin:0}
+</style>
+<header class="top band" style="padding-bottom:28px">
+  <div class="wrap">
+    <div><p class="who" id="who">Reporte de pauta digital</p><h1 id="headline">Cargando datos…</h1></div>
+    <p class="upd" id="upd"></p>
+  </div>
+</header>
+
+<style>
+.filters{position:relative;background:var(--soft);border-bottom:1px solid var(--line);padding:14px max(5vw,16px)}
+@media(min-width:900px){.filters{position:sticky;top:0;z-index:5}}
+.filters .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 12px;align-items:end}
+.filters label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:3px}
+.filters select,.filters input{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.filters select:focus-visible,.filters input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.reset{font:inherit;font-size:15px;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer;padding:0 14px}
+</style>
+<nav class="filters" aria-label="Filtros">
+  <div class="wrap">
+    <label>Periodo<select id="preset"><option value="month">Este mes</option><option value="7">Últimos 7 días</option><option value="yday">Ayer</option><option value="today">Hoy</option><option value="custom">Personalizado</option></select></label>
+    <label>Desde<input type="date" id="from"></label>
+    <label>Hasta<input type="date" id="to"></label>
+    <label><span id="lab_r">Región</span><select id="f_r"></select></label>
+    <label><span id="lab_a">Agencia</span><select id="f_a"></select></label>
+    <label>Departamento<select id="f_dep"></select></label>
+    <label>Modelo / campaña<select id="f_m"></select></label>
+    <label id="lab_ch">Canal<select id="f_ch"></select></label>
+    <button class="reset" id="reset" type="button">Quitar filtros</button>
+  </div>
+</nav>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.kpi{background:var(--bg);padding:16px 18px}
+.kpi b{display:block;font-size:clamp(22px,2.4vw,30px);line-height:1.1;font-weight:700}
+.kpi span{font-size:14px;color:var(--mute)}
+.kpi small{display:block;font-size:13px;color:var(--mute);margin-top:4px}
+.fig{position:relative;min-height:320px;margin-top:20px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+</style>
+<section class="band"><div class="wrap">
+  <div class="kpis" id="kpis"></div>
+  <div class="fig"><svg id="chart" role="img" aria-label="Leads e inversión por día"></svg></div>
+  <div class="legend"><span><i style="background:var(--brand)"></i>Leads por día</span><span><i style="background:var(--acc);height:3px"></i>Inversión por día</span></div>
+</div></section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:600;color:var(--mute);font-size:13px;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th.r,td.r{text-align:right}
+tr.grp td{background:var(--brandbg);color:#fff;font-weight:700;font-size:16.5px;padding-block:13px;border-bottom:0}
+tr.grp td:first-child{border-inline-start:6px solid var(--acc);font-size:18px;letter-spacing:.01em;text-transform:uppercase}
+tr.grp .good{color:#5ee08f}tr.grp .bad{color:#ffb35c}tr.grp .bar{background:rgba(255,255,255,.25)}tr.grp .bar i{background:#fff}
+tbody tr.grp:not(:first-child) td{border-top:18px solid var(--bg,#fff)}
+tbody tr:not(.grp) td:first-child{padding-inline-start:22px}
+@media(max-width:600px){tr.grp{border-radius:10px 10px 0 0;background:var(--brandbg);margin-top:16px;padding-inline:10px}tbody tr.grp:first-child{margin-top:0}tbody tr.grp:not(:first-child) td{border-top:0}tr.grp td::before{color:rgba(255,255,255,.7)}tr.grp td:first-child{border:0;padding-inline-start:0;font-size:19px}tr.grp td:first-child::before{display:none}tbody tr:not(.grp){border-inline-start:4px solid var(--acc);padding-inline-start:10px}tbody tr:not(.grp) td:first-child{padding-inline-start:8em;font-weight:700}}
+.bar{position:relative;height:8px;background:var(--soft);border-radius:4px;min-width:90px;margin-top:4px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--brand);border-radius:4px;max-width:100%}
+.bar em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--acc)}
+.good{color:var(--ok)}.bad{color:var(--warn)}
+.pace{background:var(--brandbg);color:#fff;border-radius:14px;padding:20px 22px;margin-bottom:20px}
+.pace h3{margin:0 0 12px;font-size:18px;font-weight:600;opacity:.85}
+.pcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px}
+.pc span{font-size:14px;opacity:.75}.pc b{display:block;font-size:clamp(32px,4.4vw,48px);line-height:1.05;font-weight:700}
+.pc p{margin:4px 0 0;font-size:15px;opacity:.9}.pace .good{color:#5ee08f}.pace .bad{color:#ffb35c}
+.empty{color:var(--mute);padding:18px 0}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 id="goalTitle">Avance contra la meta del mes</h2>
+  <p class="sub" id="goalSub"></p>
+  <div id="goals"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 id="agTitle">Resultados por agencia</h2>
+  <p class="sub" id="agSub">Nuevos, seminuevos y tomas en el periodo elegido.</p>
+  <div id="byAgency"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 id="rcTitle">Campañas de alcance</h2>
+  <p class="sub" id="rcSub">Campañas de marca, servicio y promociones especiales.</p>
+  <div id="reach"></div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="gSec"><div class="wrap">
+  <h2>Google Búsqueda</h2>
+  <p class="sub">Personas que buscaron la marca o un auto y llegaron por Google.</p>
+  <div id="google"></div>
+</div></section>
+
+<footer class="band" style="border-top:1px solid var(--line);color:var(--mute);font-size:14px"><div class="wrap" id="foot"></div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mx=v=>'$'+Math.round(v).toLocaleString('es-MX');
+const mx2=v=>'$'+v.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+const n0=v=>Math.round(v).toLocaleString('es-MX');
+const big=v=>v>=1e6?(v/1e6).toLocaleString('es-MX',{maximumFractionDigits:2})+' M':n0(v);
+const pct=v=>(v*100).toLocaleString('es-MX',{maximumFractionDigits:1})+'%';
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const fmtD=s=>{const [y,m,d]=s.split('-').map(Number);return d+' '+MES[m-1].slice(0,3)};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const BRANDS={kia:{name:'Kia Cleber',brand:'#05141f',bg:'#05141f',acc:'#ea0029'},hyundai:{name:'Hyundai Cleber',brand:'#002c5f',bg:'#002c5f',acc:'#00aad2'},renault:{name:'Renault Chihuahua',bg:'#111111',acc:'#e0b400',ink:'light-dark(#111111,#f2f2f2)'},stellantis:{name:'Stellantis Chihuahua',bg:'#1c2c6b',acc:'#e4002b',ink:'light-dark(#1c2c6b,#a9b8f0)'}};
+let NL=['Alcance'],DEPS=['Nuevos','Seminuevos','Tomas','Alcance'];const lead=x=>!NL.includes(x.dep);
+let D=null,rows=[],goals=[];
+const F={r:'',a:'',dep:'',m:'',ch:''};
+const sum=(arr,k)=>arr.reduce((s,x)=>s+x[k],0);
+
+function opts(sel,vals,cur,all){sel.innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('')}
+function uniq(a){return [...new Set(a)].sort((x,y)=>x.localeCompare(y,'es'))}
+function match(x,skip){return (!F.r||x.r===F.r||skip==='r')&&(!F.a||x.a===F.a||skip==='a')&&(!F.dep||x.dep===F.dep||skip==='dep')&&(!F.m||x.m===F.m||skip==='m')&&(!F.ch||x.ch===F.ch||skip==='ch')}
+function fillFilters(){
+  const base=rows.concat(goals.map(g=>({...g,ch:'Meta'})));
+  opts($('f_r'),uniq(base.filter(x=>match(x,'r')).map(x=>x.r)),F.r,'Todas');
+  opts($('f_a'),uniq(base.filter(x=>match(x,'a')).map(x=>x.a)),F.a,'Todas');
+  opts($('f_dep'),DEPS.filter(v=>base.some(x=>x.dep===v&&match(x,'dep'))),F.dep,'Todos');
+  opts($('f_m'),uniq(base.filter(x=>match(x,'m')).map(x=>x.m)),F.m,'Todos');
+  opts($('f_ch'),uniq(rows.filter(x=>match(x,'ch')).map(x=>x.ch)),F.ch,'Meta y Google');
+}
+function setPreset(p){
+  const last=parse(D.maxDate);let a=last,b=last;
+  if(p==='month')a=new Date(last.getFullYear(),last.getMonth(),1);
+  else if(p==='7')a=new Date(last.getFullYear(),last.getMonth(),last.getDate()-6);
+  else if(p==='yday'){a=b=new Date(last.getFullYear(),last.getMonth(),last.getDate()-1)}
+  $('from').value=iso(a);$('to').value=iso(b);
+}
+
+function render(){
+  const from=$('from').value,to=$('to').value;
+  const R=rows.filter(x=>x.d>=from&&x.d<=to&&match(x));
+  const LR=R.filter(lead);
+  const sp=sum(R,'sp'),ld=sum(LR,'ld'),lsp=sum(LR,'sp'),im=sum(R,'im'),cl=sum(R,'cl');
+  const k=[['Inversión',mx(sp),`${mx(lsp)} en campañas de leads`],['Leads',n0(ld),'formularios y conversiones'],['Costo por lead',ld?mx2(lsp/ld):'—','inversión de leads ÷ leads'],['Impresiones',big(im),''],['Clics',n0(cl),''],['CTR',im?pct(cl/im):'—','clics ÷ impresiones']];
+  $('kpis').innerHTML=k.map(([a,b,c])=>`<div class="kpi"><span>${a}</span><b class="num">${b}</b>${c?`<small>${c}</small>`:''}</div>`).join('');
+  const scope=[F.a||F.r,F.m,F.dep].filter(Boolean).join(' · ');
+  $('headline').textContent=R.length?`${scope?scope+': ':''}${n0(ld)} leads a ${ld?mx(lsp/ld):'—'} por lead`:'Sin datos en este periodo';
+  // diario
+  const days=[];for(let d=parse(from);d<=parse(to);d.setDate(d.getDate()+1))days.push(iso(d));
+  window.__daily=days.map(d=>{const x=R.filter(r=>r.d===d);return {d,ld:sum(x.filter(lead),'ld'),sp:sum(x,'sp')}});
+  draw();
+  renderGoals(to);renderAgency(R);renderReach(R);renderGoogle(R);
+}
+
+function draw(){
+  const s=$('chart'),W=s.clientWidth,H=s.clientHeight,data=window.__daily||[];if(!W||!data.length)return;
+  const sm=W<520,pl=sm?8:46,pr=sm?8:60,pt=16,pb=28,w=W-pl-pr,h=H-pt-pb;
+  const mL=Math.max(1,...data.map(x=>x.ld)),mS=Math.max(1,...data.map(x=>x.sp));
+  const bw=w/data.length,gap=Math.min(6,bw*.25);
+  const ink=getComputedStyle(document.documentElement).getPropertyValue('--mute');
+  let g='';
+  for(let i=0;i<=4;i++){const y=pt+h-h*i/4;g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--line)"/>`;if(!sm){g+=`<text x="${pl-8}" y="${y+4}" text-anchor="end" font-size="12" fill="var(--mute)">${Math.round(mL*i/4)}</text><text x="${W-pr+8}" y="${y+4}" font-size="12" fill="var(--mute)">${mx(mS*i/4)}</text>`}}
+  data.forEach((x,i)=>{const bh=h*x.ld/mL;g+=`<rect x="${pl+i*bw+gap/2}" y="${pt+h-bh}" width="${Math.max(1,bw-gap)}" height="${bh}" fill="var(--brand)" rx="2"><title>${fmtD(x.d)}: ${x.ld} leads, ${mx(x.sp)}</title></rect>`;
+    const step=Math.ceil(data.length/(sm?5:12));if(i%step===0)g+=`<text x="${pl+i*bw+bw/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${fmtD(x.d)}</text>`});
+  const pts=data.map((x,i)=>`${pl+i*bw+bw/2},${pt+h-h*x.sp/mS}`).join(' ');
+  g+=data.length>1?`<polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`:'';
+  g+=data.map((x,i)=>`<circle cx="${pl+i*bw+bw/2}" cy="${pt+h-h*x.sp/mS}" r="3.5" fill="var(--acc)"/>`).join('');
+  s.innerHTML=g;
+}
+
+function renderGoals(to){
+  const gm=to.slice(0,7),[y,m]=gm.split('-').map(Number),dim=new Date(y,m,0).getDate(),GL=D.GM[gm];
+  if(!GL){$('goalTitle').textContent='Avance contra la meta del mes';$('goalSub').textContent='';$('goals').innerHTML=`<p class="empty">No hay metas cargadas para ${MES[m-1]} ${y}.</p>`;return}
+  const day=Number(to.slice(8)),pace=day/dim;
+  $('goalTitle').textContent=`Avance contra la meta de ${MES[m-1]}`;
+  $('goalSub').textContent=`Del 1 al ${day} de ${MES[m-1]}. Para ir en ritmo, cada línea debe llevar ${pct(pace)} de su objetivo; la línea vertical en cada barra marca ese punto.`;
+  const G=GL.filter(g=>match({...g,ch:'Meta'}));
+  if(!G.length||F.ch==='Google'){$('goals').innerHTML='<p class="empty">No hay metas para este filtro.</p>';return}
+  const M=rows.filter(x=>x.d>=gm+'-01'&&x.d<=to&&x.ch==='Meta');
+  const byA=uniq(G.map(g=>g.a));
+  const keys=new Set(G.map(g=>g.a+'|'+g.dep+'|'+g.m)),MM=M.filter(r=>keys.has(r.a+'|'+r.dep+'|'+r.m));
+  const TL=sum(G,'leads'),TI=sum(G,'inv'),AL=sum(MM,'ld'),AI=sum(MM,'sp'),EL=TL*pace,EI=TI*pace,GLd=G.filter(g=>g.leads),kL=new Set(GLd.map(g=>g.a+'|'+g.dep+'|'+g.m)),cm=TL?sum(GLd,'inv')/TL:0,ca=AL?sum(MM.filter(r=>kL.has(r.a+'|'+r.dep+'|'+r.m)),'sp')/AL:0;
+  const card=(t,exp,act,fmt,good,note)=>`<div class="pc"><span>${t}</span><b class="num">${fmt(exp)}</b><p>Llevamos <strong class="num ${good?'good':'bad'}">${act===null?'—':fmt(act)}</strong> ${note}</p></div>`;
+  const panel=`<div class="pace"><h3>Al ${day} de ${MES[m-1]} debemos llevar</h3><div class="pcs"><div class="pc"><span>Avance del mes</span><b class="num">${pct(pace)}</b><p>Día ${day} de ${dim}: así debe ir cada objetivo</p></div>${card('Leads',EL,AL,n0,AL>=EL,`de ${n0(TL)} del mes (${pct(TL?AL/TL:0)})`)}${card('Inversión',EI,AI,mx,AI<=EI*1.1,`de ${mx(TI)} del mes (${pct(TI?AI/TI:0)})`)}${card('Costo por lead meta',cm,AL?ca:null,mx2,ca&&ca<=cm,'de costo por lead actual')}</div></div>`;
+  let h=panel+'<div class="scroll"><table class="stack"><thead><tr><th>Modelo</th><th class="r">Objetivo de leads</th><th class="r">Leads actuales</th><th>Avance</th><th class="r">CPL meta</th><th class="r">CPL actual</th><th class="r">Inversión objetivo</th><th class="r">Inversión actual</th><th>Avance</th></tr></thead><tbody>';
+  for(const a of byA){
+    const ga=G.filter(g=>g.a===a);let T={ld:0,gl:0,sp:0,gi:0},body='';
+    for(const g of ga){const x=M.filter(r=>r.a===a&&r.dep===g.dep&&r.m===g.m);const ld=sum(x,'ld'),sp=sum(x,'sp');T.ld+=ld;T.gl+=g.leads;T.sp+=sp;T.gi+=g.inv;
+      body+=row(g.dep==='Nuevos'||D.cfg?.goalLabelModel?g.m:g.dep,ld,g.leads,sp,g.inv,g.cpl,pace)}
+    h+=`<tr class="grp">${cells(a,T.ld,T.gl,T.sp,T.gi,T.gl?T.gi/T.gl:0,pace)}</tr>`+body;
+  }
+  $('goals').innerHTML=h+'</tbody></table></div>';
+}
+function prog(p,pace,good){return `<span class="num ${good?'good':'bad'}">${pct(p)}</span><div class="bar"><i style="width:${Math.min(100,p*100)}%"></i><em style="left:${Math.min(100,pace*100)}%"></em></div>`}
+function cells(name,ld,gl,sp,gi,cplm,pace){const p=gl?ld/gl:0,pi=gi?sp/gi:0,cpl=ld?sp/ld:0;
+  return `<td>${esc(name)}</td><td class="r num">${gl?n0(gl):'—'}</td><td class="r num">${gl||ld?n0(ld):'—'}</td><td>${gl?prog(p,pace,p>=pace):'—'}</td><td class="r num">${cplm?mx(cplm):'—'}</td><td class="r num ${cpl&&cplm?(cpl<=cplm?'good':'bad'):''}">${ld?mx2(cpl):'—'}</td><td class="r num">${mx(gi)}</td><td class="r num">${mx(sp)}</td><td>${prog(pi,pace,pi<=pace*1.1)}</td>`}
+function row(...a){return `<tr>${cells(...a)}</tr>`}
+
+function table(head,list){if(!list.length)return '<p class="empty">Sin datos para este filtro y periodo.</p>';
+  return `<div class="scroll"><table class="stack"><thead><tr>${head.map((h,i)=>`<th${i?' class="r"':''}>${h}</th>`).join('')}</tr></thead><tbody>${list.join('')}</tbody></table></div>`}
+function renderAgency(R){
+  const L=R.filter(lead),out=[];
+  for(const a of uniq(L.map(x=>x.a))){const xa=L.filter(x=>x.a===a);
+    out.push(`<tr class="grp"><td>${esc(a)}</td><td class="r num">${mx(sum(xa,'sp'))}</td><td class="r num">${n0(sum(xa,'ld'))}</td><td class="r num">${sum(xa,'ld')?mx2(sum(xa,'sp')/sum(xa,'ld')):'—'}</td><td class="r num">${n0(sum(xa,'cl'))}</td></tr>`);
+    for(const dep of DEPS.filter(d=>!NL.includes(d))){const x=xa.filter(r=>r.dep===dep);if(!x.length||dep===a)continue;const l=sum(x,'ld'),s=sum(x,'sp');
+      out.push(`<tr><td>${dep}</td><td class="r num">${mx(s)}</td><td class="r num">${n0(l)}</td><td class="r num">${l?mx2(s/l):'—'}</td><td class="r num">${n0(sum(x,'cl'))}</td></tr>`)}}
+  $('byAgency').innerHTML=table([$('lab_a').textContent,'Inversión','Leads','Costo por lead','Clics'],out);
+}
+function renderReach(R){
+  const A=R.filter(x=>!lead(x)),out=[];
+  const keys=uniq(A.map(x=>x.m+'||'+x.a));
+  for(const k of keys){const [m,a]=k.split('||'),x=A.filter(r=>r.m===m&&r.a===a),im=sum(x,'im'),cl=sum(x,'cl'),sp=sum(x,'sp');
+    out.push(`<tr><td>${esc(m)}${a===x[0].dep?'':' · '+esc(a)}</td><td class="r num">${mx(sp)}</td><td class="r num">${n0(im)}</td><td class="r num">${im?mx2(sp/im*1000):'—'}</td><td class="r num">${n0(cl)}</td></tr>`)}
+  $('reach').innerHTML=table(['Campaña','Inversión','Impresiones','Costo por mil','Clics'],out);
+}
+function renderGoogle(R){
+  const G=R.filter(x=>x.ch==='Google'),out=[];
+  for(const a of uniq(G.map(x=>x.a))){const x=G.filter(r=>r.a===a),im=sum(x,'im'),cl=sum(x,'cl'),sp=sum(x,'sp'),l=sum(x,'ld');
+    out.push(`<tr><td>${esc(a)}</td><td class="r num">${n0(im)}</td><td class="r num">${n0(cl)}</td><td class="r num">${im?pct(cl/im):'—'}</td><td class="r num">${n0(l)}</td><td class="r num">${l?mx2(sp/l):'—'}</td><td class="r num">${mx(sp)}</td></tr>`)}
+  $('google').innerHTML=G.length?table(['Agencia','Impresiones','Clics','CTR','Conversiones','Costo por conversión','Inversión'],out):'<p class="empty">Sin inversión en Google para este filtro y periodo.</p>';
+}
+
+function onFilter(e){const k=e.target.id.slice(2);F[k]=e.target.value;fillFilters();render()}
+['f_r','f_a','f_dep','f_m','f_ch'].forEach(id=>$(id).addEventListener('change',onFilter));
+$('preset').addEventListener('change',e=>{if(e.target.value!=='custom'){setPreset(e.target.value);render()}});
+['from','to'].forEach(id=>$(id).addEventListener('change',()=>{$('preset').value='custom';if($('from').value>$('to').value)$('to').value=$('from').value;render()}));
+$('reset').addEventListener('click',()=>{for(const k in F)F[k]='';$('preset').value='month';setPreset('month');fillFilters();render()});
+const ro=new ResizeObserver(draw);ro.observe($('chart'));
+
+fetch('data.json').then(r=>r.json()).then(d=>{
+  D=d;rows=d.rows;D.GM=Array.isArray(d.goals)?{[d.goals_month]:d.goals}:(d.goals||{});goals=Object.values(D.GM).flat();const B=BRANDS[d.brand]||BRANDS.kia,C=d.cfg||{};D.cfg=C;if(C.nonlead)NL=C.nonlead;if(C.deps)DEPS=C.deps;
+  const st=document.documentElement.style;st.setProperty('--brandbg',B.bg);st.setProperty('--acc',B.acc);
+  if(d.brand==='hyundai')st.setProperty('--brand','light-dark(#002c5f,#7fb2e5)');if(B.ink)st.setProperty('--brand',B.ink);
+  const L=C.labels||{};if(L.r)$('lab_r').textContent=L.r;if(L.a)$('lab_a').textContent=L.a;if(L.agency)$('agTitle').textContent=L.agency;if(L.agencySub)$('agSub').textContent=L.agencySub;if(L.reach)$('rcTitle').textContent=L.reach;if(L.reachSub)$('rcSub').textContent=L.reachSub;
+  if(!rows.some(x=>x.ch==='Google')){$('gSec').hidden=true;$('lab_ch').style.display='none'}
+  document.title='Reporte '+B.name;$('who').textContent=B.name+' · Reporte de pauta digital';
+  D.maxDate=rows.reduce((m,x)=>x.d>m?x.d:m,rows[0]?.d||iso(new Date()));
+  const minD=rows.reduce((m,x)=>x.d<m?x.d:m,D.maxDate);
+  for(const id of ['from','to']){$(id).min=minD;$(id).max=D.maxDate}
+  $('upd').textContent=d.updated?'Actualizado: '+d.updated:'';
+  $('foot').textContent=`${B.name} · Datos desde ${fmtD(minD)} hasta ${fmtD(D.maxDate)}. Los datos del día en curso pueden cambiar hasta el cierre.`;
+  setPreset('month');fillFilters();render();
+}).catch(()=>{$('headline').textContent='No se pudieron cargar los datos'});
+}
+</script>
+</body>
+</html>
