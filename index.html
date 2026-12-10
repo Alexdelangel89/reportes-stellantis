@@ -45,7 +45,18 @@ h2{font-size:22px;line-height:1.2;margin:0 0 4px;font-weight:700}p.sub{margin:0 
 .filters{position:relative;background:var(--soft);border-bottom:1px solid var(--line);padding:14px max(5vw,16px)}
 @media(min-width:900px){.filters{position:sticky;top:0;z-index:5}}
 .filters .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 12px;align-items:end}
-.filters label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:3px}
+.filters label,.filters .fld{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:3px}
+.ms{position:relative}
+.msb{width:100%;font:inherit;font-size:16px;min-height:44px;padding:6px 32px 6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:left;cursor:pointer;position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msb::after{content:'';position:absolute;right:12px;top:50%;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-70%) rotate(45deg)}
+.msb.on{border-color:var(--ink);font-weight:600}
+.msp{position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:100%;width:max-content;max-width:min(calc(100vw - 24px),360px);max-height:340px;overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.22);padding:6px}
+.msa{display:flex;gap:6px;padding:4px 4px 8px;border-bottom:1px solid var(--line);margin-bottom:4px;position:sticky;top:-6px;background:var(--bg)}
+.msa button{flex:1;font:inherit;font-size:14px;min-height:36px;border:1px solid var(--line);border-radius:6px;background:var(--soft);color:var(--ink);cursor:pointer}
+.msp label{display:flex;flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink);min-height:40px;padding:4px 8px;border-radius:6px;cursor:pointer}
+.msp label:hover{background:var(--soft)}
+.msp input{width:20px;height:20px;accent-color:var(--brandbg);flex:none}
+.msb:focus-visible,.msa button:focus-visible,.msp input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .filters select,.filters input{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .filters select:focus-visible,.filters input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button.reset{font:inherit;font-size:15px;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer;padding:0 14px}
@@ -55,11 +66,11 @@ button.reset{font:inherit;font-size:15px;min-height:44px;border:1px solid var(--
     <label>Periodo<select id="preset"><option value="month">Este mes</option><option value="7">Últimos 7 días</option><option value="yday">Ayer</option><option value="today">Hoy</option><option value="custom">Personalizado</option></select></label>
     <label>Desde<input type="date" id="from"></label>
     <label>Hasta<input type="date" id="to"></label>
-    <label><span id="lab_r">Región</span><select id="f_r"></select></label>
-    <label><span id="lab_a">Agencia</span><select id="f_a"></select></label>
-    <label>Departamento<select id="f_dep"></select></label>
-    <label>Modelo / campaña<select id="f_m"></select></label>
-    <label id="lab_ch">Canal<select id="f_ch"></select></label>
+    <div class="fld"><span id="lab_r">Región</span><div class="ms" id="f_r" data-all="Todas"></div></div>
+    <div class="fld"><span id="lab_a">Agencia</span><div class="ms" id="f_a" data-all="Todas"></div></div>
+    <div class="fld"><span id="lab_dep">Departamento</span><div class="ms" id="f_dep" data-all="Todos"></div></div>
+    <div class="fld"><span id="lab_m">Modelo / campaña</span><div class="ms" id="f_m" data-all="Todos"></div></div>
+    <div class="fld" id="lab_ch"><span>Canal</span><div class="ms" id="f_ch" data-all="Meta y Google"></div></div>
     <button class="reset" id="reset" type="button">Quitar filtros</button>
   </div>
 </nav>
@@ -145,19 +156,25 @@ const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
 const BRANDS={kia:{name:'Kia Cleber',brand:'#05141f',bg:'#05141f',acc:'#ea0029'},hyundai:{name:'Hyundai Cleber',brand:'#002c5f',bg:'#002c5f',acc:'#00aad2'},renault:{name:'Renault Chihuahua',bg:'#000000',acc:'light-dark(#000000,#ffffff)',ink:'#efdf00',vars:{'--topbg':'#efdf00','--topfg':'#000000','--accd':'#efdf00','--pacenum':'#efdf00'}},stellantis:{name:'Stellantis Chihuahua',bg:'#243782',acc:'light-dark(#75787b,#c0c3c6)',ink:'light-dark(#243782,#9aabe8)',vars:{'--grp':'#001e50','--accd':'#9aabe8'}}};
 let NL=['Alcance'],DEPS=['Nuevos','Seminuevos','Tomas','Alcance'];const lead=x=>!NL.includes(x.dep);
 let D=null,rows=[],goals=[];
-const F={r:'',a:'',dep:'',m:'',ch:''};
+const NONE='\u0000';const F={r:new Set(),a:new Set(),dep:new Set(),m:new Set(),ch:new Set()};let OPEN=null;const VALS={};
 const sum=(arr,k)=>arr.reduce((s,x)=>s+x[k],0);
 
-function opts(sel,vals,cur,all){sel.innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('')}
+function msText(k,all){const S=F[k];if(!S.size)return all;if(S.has(NONE)&&S.size===1)return 'Ninguno';const v=[...S].filter(x=>x!==NONE);return v.length===1?v[0]:v.length+' de '+(VALS[k]||[]).length}
+function opts(el,vals,k){const S=F[k];vals=[...new Set([...vals,...[...S].filter(x=>x!==NONE)])];VALS[k]=vals;const all=el.dataset.all;
+  el.innerHTML=`<button type="button" class="msb${S.size?' on':''}" aria-expanded="${OPEN===k}" aria-haspopup="true">${esc(msText(k,all))}</button><div class="msp"${OPEN===k?'':' hidden'} role="group" aria-label="${esc(el.parentNode.firstElementChild.textContent)}"><div class="msa"><button type="button" data-x="all">Todos</button><button type="button" data-x="none">Ninguno</button></div>${vals.map(v=>`<label><input type="checkbox" value="${esc(v)}"${!S.size||S.has(v)?' checked':''}>${esc(v)}</label>`).join('')}</div>`}
+function msChange(k,v,on){const S=F[k],vals=VALS[k];if(!S.size)vals.forEach(x=>S.add(x));S.delete(NONE);if(on)S.add(v);else S.delete(v);
+  if(vals.every(x=>S.has(x)))S.clear();else if(!S.size)S.add(NONE)}
 function uniq(a){return [...new Set(a)].sort((x,y)=>x.localeCompare(y,'es'))}
-function match(x,skip){return (!F.r||x.r===F.r||skip==='r')&&(!F.a||x.a===F.a||skip==='a')&&(!F.dep||x.dep===F.dep||skip==='dep')&&(!F.m||x.m===F.m||skip==='m')&&(!F.ch||x.ch===F.ch||skip==='ch')}
+function match(x,skip){for(const k of ['r','a','dep','m','ch'])if(skip!==k&&F[k].size&&!F[k].has(x[k]))return false;return true}
 function fillFilters(){
   const base=rows.concat(goals.map(g=>({...g,ch:'Meta'})));
-  opts($('f_r'),uniq(base.filter(x=>match(x,'r')).map(x=>x.r)),F.r,'Todas');
-  opts($('f_a'),uniq(base.filter(x=>match(x,'a')).map(x=>x.a)),F.a,$('lab_a').textContent==='Vehículo'?'Todos':'Todas');
-  opts($('f_dep'),DEPS.filter(v=>base.some(x=>x.dep===v&&match(x,'dep'))),F.dep,'Todos');
-  opts($('f_m'),uniq(base.filter(x=>match(x,'m')).map(x=>x.m)),F.m,'Todos');
-  opts($('f_ch'),uniq(rows.filter(x=>match(x,'ch')).map(x=>x.ch)),F.ch,'Meta y Google');
+  $('f_a').dataset.all=$('lab_a').textContent==='Vehículo'?'Todos':'Todas';
+  opts($('f_r'),uniq(base.filter(x=>match(x,'r')).map(x=>x.r)),'r');
+  opts($('f_a'),uniq(base.filter(x=>match(x,'a')).map(x=>x.a)),'a');
+  opts($('f_dep'),DEPS.filter(v=>base.some(x=>x.dep===v&&match(x,'dep'))),'dep');
+  opts($('f_m'),uniq(base.filter(x=>match(x,'m')).map(x=>x.m)),'m');
+  opts($('f_ch'),uniq(rows.filter(x=>match(x,'ch')).map(x=>x.ch)),'ch');
+  if(OPEN){const p=$('f_'+OPEN).querySelector('.msp');const r=p.getBoundingClientRect();if(r.right>innerWidth-8){p.style.left='auto';p.style.right='0'}}
 }
 function setPreset(p){
   const last=parse(D.maxDate);let a=last,b=last;
@@ -174,7 +191,7 @@ function render(){
   const sp=sum(R,'sp'),ld=sum(LR,'ld'),lsp=sum(LR,'sp'),im=sum(R,'im'),cl=sum(R,'cl');
   const k=[['Inversión',mx(sp),`${mx(lsp)} en campañas de leads`],['Leads',n0(ld),'formularios y conversiones'],['Costo por lead',ld?mx2(lsp/ld):'—','inversión de leads ÷ leads'],['Impresiones',big(im),''],['Clics',n0(cl),''],['CTR',im?pct(cl/im):'—','clics ÷ impresiones']];
   $('kpis').innerHTML=k.map(([a,b,c])=>`<div class="kpi"><span>${a}</span><b class="num">${b}</b>${c?`<small>${c}</small>`:''}</div>`).join('');
-  const scope=[F.a||F.r,F.m,F.dep].filter(Boolean).join(' · ');
+  const sc=k=>F[k].size&&!(F[k].has(NONE)&&F[k].size===1)?msText(k,''):'';const scope=[sc('a')||sc('r'),sc('m'),sc('dep')].filter(x=>x&&!/ de \d+$/.test(x)).join(' · ');
   $('headline').textContent=R.length?`${scope?scope+': ':''}${n0(ld)} leads a ${ld?mx(lsp/ld):'—'} por lead`:'Sin datos en este periodo';
   // diario
   const days=[];for(let d=parse(from);d<=parse(to);d.setDate(d.getDate()+1))days.push(iso(d));
@@ -207,7 +224,7 @@ function renderGoals(to){
   $('goalSub').textContent=`Del 1 al ${day} de ${MES[m-1]}. Para ir en ritmo, cada línea debe llevar ${pct(pace)} de su objetivo; la línea vertical en cada barra marca ese punto.`;
   const M=rows.filter(x=>x.d>=gm+'-01'&&x.d<=to&&x.ch==='Meta');
   const G=GL.filter(g=>match({...g,ch:'Meta'})&&(D.cfg?.activeOnly?M.some(r=>r.a===g.a&&r.dep===g.dep&&r.m===g.m&&r.sp>0):true));
-  if(!G.length||F.ch==='Google'){$('goals').innerHTML='<p class="empty">No hay metas para este filtro.</p>';return}
+  if(!G.length||(F.ch.size&&!F.ch.has('Meta'))){$('goals').innerHTML='<p class="empty">No hay metas para este filtro.</p>';return}
   const di=a=>Math.min(...G.filter(g=>g.a===a).map(g=>{const i=DEPS.indexOf(g.dep);return i<0?99:i})),byA=uniq(G.map(g=>g.a)).sort((x,y)=>di(x)-di(y)||x.localeCompare(y,'es'));
   const keys=new Set(G.map(g=>g.a+'|'+g.dep+'|'+g.m)),MM=M.filter(r=>keys.has(r.a+'|'+r.dep+'|'+r.m));
   const TL=sum(G,'leads'),TI=sum(G,'inv'),AL=sum(MM,'ld'),AI=sum(MM,'sp'),EL=TL*pace,EI=TI*pace,GLd=G.filter(g=>g.leads),kL=new Set(GLd.map(g=>g.a+'|'+g.dep+'|'+g.m)),cm=TL?sum(GLd,'inv')/TL:0,ca=AL?sum(MM.filter(r=>kL.has(r.a+'|'+r.dep+'|'+r.m)),'sp')/AL:0;
@@ -254,11 +271,18 @@ function renderGoogle(R){
   $('google').innerHTML=G.length?table(['Agencia','Impresiones','Clics','CTR','Conversiones','Costo por conversión','Inversión'],out):'<p class="empty">Sin inversión en Google para este filtro y periodo.</p>';
 }
 
-function onFilter(e){const k=e.target.id.slice(2);F[k]=e.target.value;fillFilters();render()}
-['f_r','f_a','f_dep','f_m','f_ch'].forEach(id=>$(id).addEventListener('change',onFilter));
+['r','a','dep','m','ch'].forEach(k=>{const el=$('f_'+k);
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.classList.contains('msb')){OPEN=OPEN===k?null:k;fillFilters();if(OPEN)el.querySelector('.msp input,.msa button')?.focus({preventScroll:true});return}
+    if(b.dataset.x==='all')F[k].clear();if(b.dataset.x==='none'){F[k].clear();F[k].add(NONE)}fillFilters();render();el.querySelector(`[data-x="${b.dataset.x}"]`)?.focus()});
+  el.addEventListener('change',e=>{if(e.target.type!=='checkbox')return;const v=e.target.value;msChange(k,v,e.target.checked);fillFilters();render();
+    [...el.querySelectorAll('.msp input')].find(i=>i.value===v)?.focus()});
+});
+document.addEventListener('click',e=>{if(OPEN&&e.target.isConnected&&!e.target.closest('.ms')){OPEN=null;fillFilters()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&OPEN){const k=OPEN;OPEN=null;fillFilters();$('f_'+k).querySelector('.msb').focus()}});
 $('preset').addEventListener('change',e=>{if(e.target.value!=='custom'){setPreset(e.target.value);render()}});
 ['from','to'].forEach(id=>$(id).addEventListener('change',()=>{$('preset').value='custom';if($('from').value>$('to').value)$('to').value=$('from').value;render()}));
-$('reset').addEventListener('click',()=>{for(const k in F)F[k]='';$('preset').value='month';setPreset('month');fillFilters();render()});
+$('reset').addEventListener('click',()=>{for(const k in F)F[k].clear();OPEN=null;$('preset').value='month';setPreset('month');fillFilters();render()});
 const ro=new ResizeObserver(draw);ro.observe($('chart'));
 
 fetch('data.json').then(r=>r.json()).then(d=>{
