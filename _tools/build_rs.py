@@ -53,7 +53,7 @@ def campaign_days(brand):
                 cid = e.get('campaign_id') or e['id']; names[cid] = e.get('campaign_name') or e['name']
                 if 'results' in e: add_result(e['date_start'], cid, e['results'])
                 a = agg[(e['date_start'], cid)]
-                a[0] += num(e['amount_spent']); a[1] += int(num(e.get('lead'))); a[2] += int(num(e.get('impressions'))); a[3] += int(num(e.get('clicks')))
+                a[0] += num(e['amount_spent']); a[1] += int(num(e['onsite_conversion_lead_grouped'] if 'onsite_conversion_lead_grouped' in e else e.get('lead'))); a[2] += int(num(e.get('impressions'))); a[3] += int(num(e.get('clicks')))
     return agg, names
 
 def region(s, brand):
